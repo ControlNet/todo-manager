@@ -77,6 +77,24 @@ class CliTests(CliCase):
         code, out = self.tm("task", "show", tid, "--history")
         self.assertEqual(json.loads(out)["history"][-1]["version"], 2)
 
+    def test_task_list_rows_are_short_and_show_has_the_rest(self):
+        long = "Reviewer two asked for the ablation table again. " * 20
+        _, out = self.tm("task", "create", "--human", "--title", "Answer the reviewers", "--set", f"summary={long}",
+                         "--set", "done_criteria=Rebuttal submitted", "--set", "next_step=Draft the reply")
+        tid = json.loads(out)["task"]
+        for argv in (("task", "list"), ("task", "list", "--search", "ablation")):
+            _, out = self.tm(*argv)
+            row = json.loads(out)[0]
+            self.assertEqual((row["id"], row["version"], row["status"], row["next_step"]),
+                             (tid, 1, "todo", "Draft the reply"))
+            self.assertIn(f"todo-manager task show {tid}", row["summary"])
+            self.assertLess(len(row["summary"]), 300)
+            self.assertTrue({"done_criteria", "next_step", "summary", "title"} <= set(row["user_set"]))
+            self.assertNotIn("field_meta", row)
+            self.assertNotIn("done_criteria", row)
+        _, out = self.tm("task", "show", tid)
+        self.assertEqual(json.loads(out)["summary"], long)
+
     def test_source_search_lists_matching_material_as_untrusted(self):
         from todo_manager.sources.base import FetchResult, Item, persist_fetch
         self.tm("status", "--json")                      # creates the database

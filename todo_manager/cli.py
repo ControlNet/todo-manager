@@ -316,6 +316,23 @@ def _search(conn: Any, words: str, statuses: tuple[str, ...], limit: int) -> lis
     return [dict(r) for r in conn.execute(sql, (*params, limit))]
 
 
+LIST_FIELDS = ("id", "version", "status", "next_actor", "title", "project_id", "due_date", "follow_up_date",
+               "waiting_on", "next_step", "summary", "updated_at", "closed_at")
+
+
+def _list_row(task: dict[str, Any]) -> dict[str, Any]:
+    """A task in ``task list``: enough to recognize and update it; ``task show`` has the rest."""
+    from .context import clip
+    more = f"todo-manager task show {task['id']}"
+    row = {key: task[key] for key in LIST_FIELDS}
+    for key in ("next_step", "summary"):
+        row[key] = clip(row[key], 160, more) if row[key] else row[key]
+    human = sorted(f for f, m in loads(task.get("field_meta"), {}).items() if m.get("by") == "human")
+    if human:
+        row["user_set"] = human
+    return row
+
+
 def cmd_task(args: argparse.Namespace) -> int:
     cfg, conn = _open(args)
     if args.action == "list":
@@ -324,7 +341,7 @@ def cmd_task(args: argparse.Namespace) -> int:
             rows = _search(conn, args.search, statuses or store.TASK_STATUSES, args.limit or 30)
         else:
             rows = store.list_tasks(conn, statuses, project_id=args.project, limit=args.limit)
-        _print(rows)
+        _print([_list_row(r) for r in rows])
         return 0
     if args.action == "show":
         t = store.get_task(conn, args.id)

@@ -59,6 +59,9 @@ and different words under an existing ID produce `REQUEST_ID_REUSED`. Identical 
 separate genuine requests uses separate IDs. A successfully committed identical retry returns
 `duplicate: true`; context invalidation cannot undo that already committed result.
 
+`task list` prints what you need to recognize and update a task, with long next steps and
+summaries cut; `task show` prints the whole task.
+
 `feedback record` deliberately defers interpretation to a later feedback run. A recorded request
 handled directly is superseded, and recording an already handled direct request does not enqueue
 it again. Registration alone is audit-only (`ignored`, `result.handled=false`), not business
