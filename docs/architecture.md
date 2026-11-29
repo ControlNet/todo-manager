@@ -64,6 +64,7 @@ resolve F only while R still holds that claim, so a stalled run cannot act on wh
 | `<profile home>/memories/MEMORY.md` | Hermes/user | Native factual memory, enabled independently | Never managed |
 | `<profile home>/SOUL.md` | User/Hermes | Native identity, separate from project discovery | Never managed |
 | Cron schedule, deliver, failure_deliver, workdir, skills, model, provider, reasoning_effort, paused state | User | Native cron definition | Existing values preserved even when matching an old default |
+| Intake toolsets (`enabled_toolsets`) | User | Native cron definition, set through Hermes' cron tool | Set when the job is created, or once on a job installed before; a later change is kept |
 
 Todo conventions (what becomes a task, what to ignore, when to ask, how to delegate) live in
 the workspace `PREFERENCES.md`, the user's own file with scope headings (General, Intake,

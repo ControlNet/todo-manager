@@ -7,6 +7,8 @@ way Hermes 0.21 applies them (``hermes_cli/cron.py``, ``cron/jobs.py``):
 * ``edit <id> [flags]``: only the given fields change; ``--skill`` (repeatable) replaces the
   list; an empty value clears ``workdir``/``model``/``provider``/``reasoning_effort``/``script``.
 * ``remove <id>``, ``pause <id>``, ``resume <id>``.
+* ``set_toolsets``: what Hermes' cron tool (``cronjob(action="update", enabled_toolsets=...)``)
+  does to a job; the ``hermes cron`` commands have no option for it.
 
 An unknown job or flag exits 1 like the real command. Also runnable as a ``hermes`` executable
 (``write_executable``) for tests that go through the command line.
@@ -78,6 +80,11 @@ class FakeCron:
 
     def _save(self, jobs: list[dict]) -> None:
         self.jobs_file.write_text(json.dumps({"jobs": jobs}))
+
+    def set_toolsets(self, job_id: str, toolsets: list[str]) -> None:
+        jobs = self.jobs()
+        next(j for j in jobs if j["id"] == job_id)["enabled_toolsets"] = list(toolsets)
+        self._save(jobs)
 
     def __call__(self, args: list[str]) -> tuple[int, str]:
         """``args`` after ``hermes``; returns (exit code, output)."""

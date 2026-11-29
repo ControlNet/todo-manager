@@ -19,16 +19,20 @@ SKILL_NAME = "todo-manager"
 SKILL_CATEGORY = "productivity"
 LAUNCHER_MARK = "# todo-manager launcher (generated; overwritten by `todo-manager install`)"
 SCRIPT_MARK = "# todo-manager pre-run gate (generated; overwritten by `todo-manager install`)"
+# Intake only runs todo-manager commands and looks a date up now and then; without the other toolsets
+# (skills above all) each run sends far less. Feedback answers open questions and keeps every tool.
 JOBS = {
-    "intake": {"name": "todo-manager-intake", "schedule": "*/5 * * * *"},
-    "feedback": {"name": "todo-manager-feedback", "schedule": "2-59/5 * * * *"},
+    "intake": {"name": "todo-manager-intake", "schedule": "*/5 * * * *",
+               "toolsets": ["terminal", "code_execution", "file", "web", "no_mcp"]},
+    "feedback": {"name": "todo-manager-feedback", "schedule": "2-59/5 * * * *", "toolsets": None},
 }
 Runner = Callable[..., subprocess.CompletedProcess]
 
 
 SKILL_FILE = "skill/SKILL.md"           # its name in the baseline store
 # Cron job fields todo-manager sets; a live value that differs from the installed one is the user's.
-JOB_FIELDS = ("schedule", "deliver", "failure_deliver", "workdir", "skills", "model", "provider", "reasoning_effort")
+JOB_FIELDS = ("schedule", "deliver", "failure_deliver", "workdir", "skills", "model", "provider", "reasoning_effort",
+              "enabled_toolsets")
 FLAGS = {"schedule": "--schedule", "deliver": "--deliver", "workdir": "--workdir", "model": "--model",
          "provider": "--provider", "reasoning_effort": "--reasoning-effort"}
 
@@ -234,7 +238,7 @@ def live_fields(job: dict[str, Any]) -> dict[str, Any]:
     return {"schedule": (job.get("schedule") or {}).get("expr"), "deliver": job.get("deliver") or None,
             "workdir": job.get("workdir") or None, "skills": list(job.get("skills") or []), "failure_deliver": job.get("failure_deliver"),
             "model": job.get("model") or None, "provider": job.get("provider") or None,
-            "reasoning_effort": job.get("reasoning_effort") or None}
+            "reasoning_effort": job.get("reasoning_effort") or None, "enabled_toolsets": job.get("enabled_toolsets")}
 
 
 # --------------------------------------------------------------------------- plan
@@ -279,6 +283,14 @@ class Installer:
     def hermes_start(self, *args: str) -> subprocess.Popen:
         """``hermes`` without waiting for it or cutting it short; its output goes to ours."""
         return subprocess.Popen([self.cfg.get("hermes.bin", "hermes"), *args], env=self.hermes_env())
+
+    def set_toolsets(self, job_id: str, toolsets: list[str]) -> None:
+        """``hermes cron`` has no option for a job's toolsets; Hermes' own cron tool sets them."""
+        from .kanban import BridgeKanban
+        BridgeKanban(self.cfg.get("kanban.board", "todo-manager"),
+                     self.cfg.get("kanban.hermes_python", "~/.hermes/hermes-agent/venv/bin/python"),
+                     self.cfg.get("kanban.hermes_repo", "~/.hermes/hermes-agent"),
+                     str(self.paths.hermes_home)).call("cron_toolsets", job_id=job_id, toolsets=toolsets)
 
     # ---------------------------------------------------------------- framework files
 
@@ -344,7 +356,8 @@ class Installer:
             out[entry] = {"schedule": spec["schedule"], "deliver": "local", "workdir": str(self.paths.todo_home),
                           "skills": [SKILL_NAME], "failure_deliver": None, "model": self.cfg.get("hermes.model") or None,
                           "provider": self.cfg.get("hermes.provider") or None,
-                          "reasoning_effort": self.cfg.get("hermes.reasoning_effort") or None}
+                          "reasoning_effort": self.cfg.get("hermes.reasoning_effort") or None,
+                          "enabled_toolsets": spec["toolsets"]}
         return out
 
     def earlier_fields(self, entry: str) -> dict[str, Any]:
@@ -372,6 +385,8 @@ class Installer:
 
             def create() -> None:
                 self.hermes(*cmd)
+                if want["enabled_toolsets"]:
+                    self.set_toolsets(load_jobs(self.paths)[spec["name"]]["id"], want["enabled_toolsets"])
                 self.paths.store.record(fresh, shipped)
             return [Action("create", spec["name"], f"create cron job (paused), schedule {want['schedule']}, working"
                                                    f" directory {want['workdir']}", run=create,
@@ -385,9 +400,12 @@ class Installer:
         changes: dict[str, Any] = {}
         kept: list[str] = []
         record: dict[str, Any] = {}
+        toolsets = None
         for key in JOB_FIELDS:
             record[key] = live[key]
-            if live[key] != want[key]:
+            if key == "enabled_toolsets" and live[key] is None and key not in (recorded.get("installed") or {}):
+                record[key] = toolsets = want[key]          # a setting added after this job was installed
+            elif live[key] != want[key]:
                 kept.append(key)
         framework = []
         if existing.get("script") != self.paths.script(entry).name:
@@ -400,23 +418,28 @@ class Installer:
                 cmd += [a for s in value for a in ("--skill", s)]
             else:
                 cmd += [FLAGS[key], "" if value is None else str(value)]
-        prompt_action = self.user_file_action(up, f"{spec['name']} prompt",
-                                              lambda text: self.hermes(*cmd, "--prompt", text), shipped,
-                                              (existing.get("prompt") or "").strip())
+
+        def settings(*extra: str) -> None:
+            if extra or changes or framework:
+                self.hermes(*cmd, *extra)
+            if toolsets:
+                self.set_toolsets(existing["id"], toolsets)
+        prompt_action = self.user_file_action(up, f"{spec['name']} prompt", lambda text: settings("--prompt", text),
+                                              shipped, (existing.get("prompt") or "").strip())
         state = "paused" if existing.get("state") == "paused" or not existing.get("enabled", True) else "enabled"
         note = f" (kept as you set them: {', '.join(kept)})" if kept else ""
         rec = {"job": entry, "installed": record}
+        names = [*changes, *(["enabled_toolsets"] if toolsets else []), *(["script/interpreter"] if framework else [])]
         if prompt_action.kind in ("create", "update"):      # one edit carries the settings and the prompt
-            names = [*changes, *(["script/interpreter"] if framework else []), "prompt"]
+            names.append("prompt")
             prompt_action.summary = (f"update cron job {existing['id']} ({state}): {', '.join(names)}{note};"
                                      f" {prompt_action.summary}")
             prompt_action.record = {**prompt_action.record, **rec}
             prompt_action.kind, prompt_action.kept = "update", tuple(kept)
             return [prompt_action]
-        if changes or framework:
-            names = [*changes, *(["script/interpreter"] if framework else [])]
+        if names:
             action = Action("update", spec["name"], f"update cron job {existing['id']} ({state}): {', '.join(names)}{note}",
-                            run=lambda: self.hermes(*cmd), record=rec, kept=tuple(kept))
+                            run=settings, record=rec, kept=tuple(kept))
         else:
             action = Action("noop", spec["name"], f"cron job {existing['id']} ({state}) up to date{note}", record=rec,
                             kept=tuple(kept))

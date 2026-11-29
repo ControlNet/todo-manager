@@ -69,8 +69,10 @@ installer refuses woken unsettled runs, but arbitrary main-chat sessions must al
 
 Owned gate/launcher/skill/prompts/AGENTS are backed up then updated. Unknown ownership conflicts
 stop the combined installation. User cron schedule, deliver, failure_deliver, workdir, skills,
-model, provider, reasoning_effort, and paused/running state are preserved. No native memory is
-replaced. A safety backup precedes local upgrade; remote application is re-runnable, not atomic.
+model, provider, reasoning_effort, toolsets and paused/running state are preserved. The intake
+job runs with the toolsets terminal, code_execution, file and web and no MCP servers; an intake job
+installed before this setting existed gets it once. Feedback keeps Hermes' default tools. No native
+memory is replaced. A safety backup precedes local upgrade; remote application is re-runnable, not atomic.
 Global Hermes switches are read and reported, never modified.
 
 ## Change the automation

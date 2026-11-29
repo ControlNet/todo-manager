@@ -143,6 +143,12 @@ def main() -> None:
     if req['op'] == 'cron_health':
         from hermes_constants import get_hermes_home
         return _out({'ok': True, 'result': diagnostics.cron_health(str(get_hermes_home()), bool(req.get('active')))})
+    if req['op'] == 'cron_toolsets':
+        from tools.cronjob_tools import cronjob
+        result = json.loads(cronjob(action='update', job_id=req['job_id'], enabled_toolsets=req['toolsets']))
+        if not result.get('success'):
+            return _out({'ok': False, 'error': result.get('error') or 'cron update failed'})
+        return _out({'ok': True, 'result': {'enabled_toolsets': req['toolsets']}})
     from hermes_cli import kanban_db as kb
     from hermes_cli.kanban_db_connect import connect_closing
 

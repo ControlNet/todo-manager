@@ -8,7 +8,8 @@ asking the agent) are told apart by the install record and the baselines:
   conflict keeps the user's text;
 * a cron job setting changed in Hermes is the user's and is kept;
 * the jobs run with ``TODO_HOME`` as working directory, so Hermes loads ``AGENTS.md``;
-* Hermes' job store is never written: every change is a ``hermes cron`` command;
+* Hermes' job store is never written: every change is a ``hermes cron`` command, or Hermes' cron
+  tool for the toolsets, which the command cannot set;
 * uninstall removes only what was installed and unchanged, keeps all data.
 
 ``hermes`` is a TEST DOUBLE (``tests.fake_hermes_cron``) in a temporary HERMES_HOME.
@@ -76,7 +77,13 @@ class InstallCase(unittest.TestCase):
 
     def installer(self):
         self.cfg = config.load(self.home)
-        return hermes_install.Installer(self.cfg, self.paths, runner=self.hermes)
+        inst = hermes_install.Installer(self.cfg, self.paths, runner=self.hermes)
+        inst.set_toolsets = self.set_toolsets
+        return inst
+
+    def set_toolsets(self, job_id, toolsets):
+        self.hermes.calls.append(["set_toolsets", job_id, *toolsets])
+        self.hermes.cron.set_toolsets(job_id, toolsets)
 
     def install(self):
         inst = self.installer()
@@ -266,6 +273,35 @@ class CronSettingTests(InstallCase):
         self.assertEqual(self.job("intake")["deliver"], "matrix")
         self.assertFalse(any(c[:2] == ["cron", "create"] for c in self.hermes.calls))
         self.assertEqual(self.job("intake")["state"], "paused", "the job's state is the user's")
+
+    def test_intake_gets_only_the_tools_it_uses_and_feedback_keeps_the_default(self):
+        self.install()
+        self.assertEqual(self.job("intake")["enabled_toolsets"], ["terminal", "code_execution", "file", "web", "no_mcp"])
+        self.assertNotIn("enabled_toolsets", self.job("feedback"))
+        self.hermes.calls.clear()
+        self.install()
+        self.assertEqual(self.hermes.calls, [])
+
+    def test_an_installed_intake_without_toolsets_gets_them_once_and_a_later_user_change_is_kept(self):
+        self.install()
+        jobs = self.hermes.cron.jobs()                    # installed before the toolsets were managed
+        del next(j for j in jobs if j["name"] == "todo-manager-intake")["enabled_toolsets"]
+        self.hermes.cron._save(jobs)
+        manifest = json.loads(self.paths.manifest.read_text())
+        del manifest["jobs"]["intake"]["installed"]["enabled_toolsets"]
+        self.paths.manifest.write_text(json.dumps(manifest))
+        self.hermes.calls.clear()
+        actions = self.install()
+        self.assertEqual(self.hermes.calls, [["set_toolsets", self.job("intake")["id"], "terminal", "code_execution",
+                                              "file", "web", "no_mcp"]])
+        update = next(a for a in actions if a.target == "todo-manager-intake")
+        self.assertIn("enabled_toolsets", update.summary)
+        self.hermes.cron.set_toolsets(self.job("intake")["id"], ["terminal", "file", "web", "browser"])
+        self.hermes.calls.clear()
+        actions = self.install()
+        self.assertEqual(self.hermes.calls, [], "the user's toolsets are kept")
+        update = next(a for a in actions if a.target == "todo-manager-intake")
+        self.assertIn("enabled_toolsets", update.kept)
 
     def test_a_job_moved_out_of_the_workspace_is_reported_and_kept(self):
         self.install()

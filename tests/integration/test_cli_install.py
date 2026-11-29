@@ -30,6 +30,8 @@ class NativeCliInstall(unittest.TestCase):
             inst.apply(inst.plan())
             jobs = hermes_install.load_jobs(paths)
             self.assertEqual(len(jobs), 2)
+            self.assertEqual(jobs['todo-manager-intake']['enabled_toolsets'], hermes_install.JOBS['intake']['toolsets'])
+            self.assertIsNone(jobs['todo-manager-feedback'].get('enabled_toolsets'))
             self.assertTrue(all(j['state'] == 'paused' for j in jobs.values()))
             with patch.object(hermes_install.Paths, 'from_config', return_value=paths):
                 reported = hermes_install.status(cfg)
