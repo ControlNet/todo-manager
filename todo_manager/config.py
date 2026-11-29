@@ -128,8 +128,9 @@ DEFAULTS: dict[str, Any] = {
 
     },
     "writing": {
-        # Skills an agent loads just before it writes what the user reads: task fields and comments
-        # (intake, feedback) and the summary or deliverable of agent work. Preloaded on every card.
+        # Skills the agent on a card loads just before it writes its summary, deliverable or
+        # question; preloaded on every card. The intake and feedback runs write only short task
+        # fields and replies and do without them.
         "skills": [],
     },
     "followup": {

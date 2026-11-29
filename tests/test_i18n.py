@@ -100,9 +100,9 @@ class LanguageSelectionTests(unittest.TestCase):
         self.assertIn("Write for the user in Simplified Chinese", head)
         self.assertNotIn("skill_view", head)
         cfg.data["writing"]["skills"] = ["ccf-humanization"]
+        # Runs write only short task fields and replies; the writing skills are for agent work.
         for entry in ("intake", "feedback"):
-            head = "\n".join(context.header(cfg, entry, "run_x"))
-            self.assertIn('skill_view(name="ccf-humanization")', head)
+            self.assertNotIn("skill_view", "\n".join(context.header(cfg, entry, "run_x")))
         for name in ("skill/SKILL.md", "cron/intake.md", "cron/feedback.md"):
             self.assertIsNone(CJK.search(templates.asset(name)), name)
         protocol = delegation.WORKER_PROTOCOL.format(allowed="read", pause="X", language=i18n.language_name())
