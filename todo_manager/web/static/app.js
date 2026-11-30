@@ -449,13 +449,12 @@
     const g = S.home.groups;
     let body = "";
     if (view === "today") {
-      const waitDue = g.waiting.filter((c) => c.follow_up_due);
       body = hero(view)
         + `<div class="stats"><button class="stat warn" data-go="#/decide"><b>${g.decide.length}</b><span>${esc(t("g_decide"))}</span></button>
            <button class="stat" data-go="#/tasks/agent"><b>${g.agent_wait.length}</b><span>${esc(t("g_agent_wait"))}</span></button>
            <div class="stat"><b>${S.home.done_week}</b><span>${esc(t("doneWeek"))}</span></div></div>`
         + tile("decide", g.decide, view, 5) + tile("agent_wait", g.agent_wait, view, 5) + tile("mine", g.mine, view, 8)
-        + tile("agent_run", g.agent_run, view, 4) + tile("waiting", waitDue.length ? waitDue : [], view, 5);
+        + tile("agent_run", g.agent_run, view, 4) + tile("waiting", g.waiting, view, 5);
     } else if (view === "decide") {
       body = (g.decide.length ? `<button class="btn primary" data-go="#/decide">${esc(t("decideOneByOne"))}</button>` : "")
         + tile("decide", g.decide, view);

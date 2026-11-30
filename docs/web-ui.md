@@ -44,7 +44,7 @@ The page sets its cookie `Secure` when the tunnel says the request came over HTT
 ## What it shows
 
 - **Today**: the next thing to do, then tiles for *to decide*, *my to-do*, *agent needs you*,
-  *agent working* and *waiting on others* (only follow-ups that are due). Snoozed tasks are
+  *agent working* and, last, *waiting on others* (due follow-ups first). Snoozed tasks are
   left out until their date, as on the Notion home page.
 - **Decide / Agent / Waiting / All**, and each project's tasks.
 - **Task**: fields, the current state as a banner (the agent's question, its latest delivery,
