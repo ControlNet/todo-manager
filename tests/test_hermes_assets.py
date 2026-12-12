@@ -117,6 +117,15 @@ class OptionalInvitationTests(unittest.TestCase):
         self.assertIn("Preparation for an event", text)
         self.assertIn("Feedback afterwards reviews the event", text)
 
+    def test_every_task_tied_to_an_event_ends_with_it(self):
+        # Registrations still pending approval kept their follow-up pushed past the event, a dozen
+        # NeurIPS dinners and happy hours stayed open after they took place (2026-12-12).
+        text = flat("cron/intake.md")
+        self.assertIn("Every task tied to an event", text)
+        self.assertIn("a registration, RSVP or waitlist place", text)
+        self.assertIn("never a `follow_up_date` after it", text)
+        self.assertIn("whether or not the registration was confirmed", text)
+
     def test_done_criteria_do_not_grow_with_each_comment(self):
         self.assertIn("Later comments and requests do not extend it", flat("cron/intake.md"))
 

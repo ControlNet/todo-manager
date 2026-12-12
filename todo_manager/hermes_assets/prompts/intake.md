@@ -50,11 +50,14 @@ If the Script Output is a Script Error, or the context only reports problems, ma
 - `done_criteria` states the commitment the task was created for. Later comments and requests do
   not extend it; a new commitment that outlasts it is a follow-up task.
 - Read, expired, silence and "no reply" do not mean done. Close a task only on evidence that the
-  commitment is fulfilled (reply sent, PR merged). Commits are progress, not completion.
-- An event the user takes part in (meeting, review panel, seminar, workshop, presentation) that
-  the user accepted or was scheduled for is done once it has ended, unless the material shows it
-  was cancelled or moved. Give such a task the event date as `due_date` and the time in
-  `next_step`; preparation that must happen before it is a task of its own.
+  commitment is fulfilled (reply sent, PR merged). Commits are progress, not completion. The one
+  exception is an event that has ended (next point).
+- Every task tied to an event at a set time (a meeting, review panel, seminar, workshop, talk,
+  dinner or reception to attend, also a registration, RSVP or waitlist place for one) ends with
+  the event: once it has ended the task is done, whether or not the registration was confirmed,
+  unless the material shows the event was moved to a later date. Give such a task the event date
+  as `due_date` and the time in `next_step`, never a `follow_up_date` after it; preparation that
+  must happen before it is a task of its own.
 - Preparation for an event (slides, a talk, a poster, a demo, also helping someone else prepare
   theirs) is done once the event has taken place. Feedback afterwards reviews the event, it is
   not more work on that material: link it as `context`. Only a request for a new version for a
