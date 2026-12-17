@@ -126,6 +126,16 @@ class OptionalInvitationTests(unittest.TestCase):
         self.assertIn("never a `follow_up_date` after it", text)
         self.assertIn("whether or not the registration was confirmed", text)
 
+    def test_one_off_actions_end_once_their_time_has_passed(self):
+        # Flight check-in and accommodation checkout had their follow-up pushed week after week
+        # after their time had passed, for lack of evidence they were done (2026-12-13).
+        text = flat("cron/intake.md")
+        self.assertIn("a one-off action that can only happen at or before a set time", text)
+        self.assertIn("checking in for a flight, checking out of accommodation", text)
+        self.assertIn("once that time has passed the task is done", text)
+        self.assertIn("Obligations still owed after their date", text)
+        self.assertIn("a passed date does not close them", text)
+
     def test_done_criteria_do_not_grow_with_each_comment(self):
         self.assertIn("Later comments and requests do not extend it", flat("cron/intake.md"))
 
