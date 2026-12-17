@@ -139,6 +139,21 @@ class OptionalInvitationTests(unittest.TestCase):
     def test_done_criteria_do_not_grow_with_each_comment(self):
         self.assertIn("Later comments and requests do not extend it", flat("cron/intake.md"))
 
+    def test_optional_offers_are_not_owed(self):
+        # A reply to a request stayed open over an offered walk-through it skipped (2026-12-17).
+        text = flat("cron/intake.md")
+        self.assertIn("not the optional offers and courtesies around it", text)
+        self.assertIn("A reply that answers the request fulfils the task", text)
+        self.assertIn("an offer the user did not take up is declined, not outstanding", text)
+
+    def test_the_users_later_step_answers_an_earlier_task(self):
+        # A decision stayed open after the user acted on it in another thread (2026-12-17).
+        text = flat("cron/intake.md")
+        self.assertIn("The user's own later step (a reply, an invitation, a booking", text)
+        self.assertIn("in any thread", text)
+        self.assertIn("close it with that step as `completion` evidence", text)
+        self.assertIn("look among the related open tasks your duplicate search shows", text)
+
     def test_automated_account_and_security_notices_are_not_tasks(self):
         text = flat("cron/intake.md")
         self.assertIn("new sign-in or device", text)

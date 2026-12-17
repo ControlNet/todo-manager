@@ -47,8 +47,16 @@ If the Script Output is a Script Error, or the context only reports problems, ma
   date of a finished stage is not the task's due date.
 - Keep provenance: link the messages a task is based on (`--evidence <item>:origin` for the
   message the commitment comes from; later ones as `context`, `follow_up`, `completion`, ...).
-- `done_criteria` states the commitment the task was created for. Later comments and requests do
-  not extend it; a new commitment that outlasts it is a follow-up task.
+- `done_criteria` states the commitment the task was created for: what the other side needs, not
+  the optional offers and courtesies around it (a walk-through, a call, "let me know if you have
+  questions"). Later comments and requests do not extend it; a new commitment that outlasts it is
+  a follow-up task. A reply that answers the request fulfils the task; an offer the user did not
+  take up is declined, not outstanding.
+- The user's own later step (a reply, an invitation, a booking, a sent decision), in any thread,
+  can make the choice or do the step an open task asks for (asked whether to interview someone,
+  the user has since invited them): that task is done; close it with that step as `completion`
+  evidence. When you create or update a task from new material, look among the related open tasks
+  your duplicate search shows for one the user's step answers.
 - Read, expired, silence and "no reply" do not mean done. Close a task only on evidence that the
   commitment is fulfilled (reply sent, PR merged). Commits are progress, not completion. The one
   exception is an event or one-off action whose time has passed (next point).
