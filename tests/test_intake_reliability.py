@@ -271,11 +271,15 @@ class DuePassedTests(Base):
         clock.advance(minutes=10)
         self.assertIn("due_passed:1", self.gate())
 
-    def test_the_check_says_an_event_that_has_ended_is_done_unless_cancelled_or_moved(self):
+    def test_the_check_says_an_event_or_one_off_action_whose_time_passed_is_done(self):
         out = self.gate()
-        self.assertIn("An event the user takes part in", out)
-        self.assertIn("is done once it has ended", out)
+        self.assertIn("An event the user takes part in or registered for", out)
+        self.assertIn("a one-off action that lapses with its time (flight check-in, checkout", out)
+        self.assertIn("done once that time has passed, with or without evidence of completion", out)
         self.assertIn("cancelled or moved", out)
+        self.assertIn("If that time is still ahead, set `due_date` to that day, not a later `follow_up_date`", out)
+        self.assertIn("Obligations still owed after their date (paying, submitting, replying)"
+                      " are not closed by the date alone", out)
 
 
 

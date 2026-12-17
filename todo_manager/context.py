@@ -316,10 +316,15 @@ def intake(conn: sqlite3.Connection, cfg: Config, run_id: str, *, followups: lis
                        " choose for the user; look for new material on it and update its question or next step,"
                        " else report it `--checked`.")
         if passed:
-            out.append("An event the user takes part in (meeting, review panel, seminar, workshop, presentation)"
-                       " is done once it has ended, and so is the preparation for it (slides, a talk):"
-                       " close it with its invitation or acceptance as evidence,"
-                       " unless the material shows it was cancelled or moved (then set the new date).")
+            out.append("An event the user takes part in or registered for (meeting, seminar, dinner, RSVP or waitlist place)"
+                       " and a one-off action that lapses with its time (flight check-in, checkout, using a ticket or booking)"
+                       " are done once that time has passed, with or without evidence of completion:"
+                       " close it with its invitation or booking as evidence,"
+                       " unless the material shows it was cancelled or moved (then set the new date)."
+                       " If that time is still ahead, set `due_date` to that day, not a later `follow_up_date`."
+                       " Preparation for an event ends with it."
+                       " Obligations still owed after their date (paying, submitting, replying)"
+                       " are not closed by the date alone.")
 
     batches = run_batches(conn, run_id)
     items = run_items(conn, run_id)
