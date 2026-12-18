@@ -219,6 +219,19 @@ class QuietWaitTests(Base):
         self.assertIn("marked `quiet`", prompt)
         self.assertIn("move it to `decision`", prompt)
 
+    def test_a_moved_follow_up_rewrites_next_step_to_today(self):
+        # Waits kept a next step dated weeks back while each check only moved the date (2026-12-18).
+        prompt = " ".join(hermes_install.asset("cron/intake.md").split())
+        self.assertIn("When you move a `follow_up_date`, rewrite `next_step`", prompt)
+        self.assertIn("no earlier date left in it", prompt)
+
+    def test_the_users_own_pull_request_waits_without_a_question(self):
+        # Own pull requests waiting on maintainers came back as nudge/keep/close questions though
+        # they always wait until merged (2026-12-18).
+        prompt = " ".join(hermes_install.asset("cron/intake.md").split())
+        self.assertIn("Except the user's own pull request waiting on its maintainers", prompt)
+        self.assertIn("never ask about it", prompt)
+
 
 class DuePassedTests(Base):
     """A task done outside the sources (a meeting held, a form uploaded) is looked at once more when

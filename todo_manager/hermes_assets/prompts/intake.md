@@ -136,10 +136,14 @@ every NEW item one outcome:
   PRs, also material kept as context). Done: close it with that evidence (`--evidence <item>:completion`).
   Otherwise update the task (new `follow_up_date`, `next_step` or status), or collect its ID for
   the final `run done <run> --checked <task>...` when nothing changes today.
+  When you move a `follow_up_date`, rewrite `next_step` to where the matter stands today (who has
+  not replied or acted since when, what happens at the new date), no earlier date left in it.
   A waiting task marked `quiet` was checked before with nothing new since: do not push its date
   again. Unless you find it done, move it to `decision` with the choice in `next_step` (who has
   not replied since when: nudge, keep waiting or close), with `--override-human --evidence <its
   newest material>:context` when the user set its status.
+  Except the user's own pull request waiting on its maintainers: it stays open until merged or
+  closed, so keep it `waiting`, move its date a few weeks out and never ask about it.
 - Commit digest: per project `todo-manager project update <project> --run <run> --set recent_activity="..."`,
   then add `--digest-reviewed` to the final settlement. Never one task per commit.
 - Projects: a project is one ongoing piece of work the user owns (a paper or submission, a grant,
